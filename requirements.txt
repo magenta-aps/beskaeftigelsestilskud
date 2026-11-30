@@ -41,7 +41,7 @@ mypy==2.4.1
 mypy-extensions==1.2.0
 numpy==2.5.5
 packaging==26.4
-pandas==3.1.1
+pandas==3.1.2
 paramiko==3.5.1
 psycopg==3.3.9
 pydot==4.0.1
