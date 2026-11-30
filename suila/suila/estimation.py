@@ -442,7 +442,7 @@ class InYearExtrapolationEngine(EstimationEngine):
             # fordi feriepenge for hele året lægges oveni december's indkomst.
             # Så hvis vi ikke har december, skal vi ekstrapolere.
             # Se #72699
-            if person_month.month < 12:
+            if income_type == IncomeType.A and person_month.month < 12:
                 year_estimate *= Decimal(1.125)
 
             return IncomeEstimate(
