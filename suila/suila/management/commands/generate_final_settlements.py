@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import logging
 
-from django.db.models import Q
-
 from suila.management.commands.common import SuilaBaseCommand
 from suila.models import FinalSettlement, PersonYear
 
@@ -22,23 +20,12 @@ class Command(SuilaBaseCommand):
 
     def _handle(self, *args, **kwargs):
         year = kwargs["year"]
-        person_years = (
-            PersonYear.objects.filter(
-                year_id=year,
-                # Require an associated AnnualIncome object
-                # A person month is not required. Because it is possible to get a payout
-                # Even without having received suila-tapit
-                annual_income_statements__isnull=False,
-            )
-            .exclude(
-                person__full_address="",
-            )
-            .exclude(
-                Q(person__full_address="0")
-                | Q(person__full_address__contains="9999")
-                | Q(person__full_address__contains="Ukendt")
-                | Q(person__full_address__contains="Administrativ")
-            )
+        person_years = PersonYear.objects.filter(
+            year_id=year,
+            # Require an associated AnnualIncome object
+            # A person month is not required. Because it is possible to get a payout
+            # Even without having received suila-tapit
+            annual_income_statements__isnull=False,
         )
         if not kwargs["force_recreate"]:
             person_years = person_years.exclude(
