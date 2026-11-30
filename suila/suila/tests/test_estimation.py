@@ -173,7 +173,6 @@ class TestEstimationEngine(TestCase):
             .order_by("person_month__month")
             .values_list("person_month__month", "estimated_year_result")
         )
-        print(income_estimates)
         self.assertEqual(
             income_estimates,
             [
