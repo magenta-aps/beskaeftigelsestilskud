@@ -16,6 +16,10 @@ class MonthlyIncomeData:
     person_month_pk: int
     person_year_pk: int
     signal: bool
+    # Some estimation engines (InYearExtrapolationEngine) need this,
+    # because a multiplier must be applied to this part of the a_income amount
+    # but not the other parts
+    salary_income: Decimal = Decimal(0)
     b_income: Decimal = Decimal(0)
 
     @property

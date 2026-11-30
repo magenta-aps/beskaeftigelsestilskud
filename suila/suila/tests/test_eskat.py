@@ -1645,7 +1645,7 @@ class TestMonthlyIncomeUpdate(TestUpdateMixin, TestCase):
         self.create_or_update_objects(month=1, salary_income=20000)
         # Act: run an initial income estimation for month 1
         estimate_1 = self.estimate_income(month=1)
-        # Assert: we expect 12 months of income 20,000 (= 240,000)
+        # Assert: we expect 12 months of income 20,000 + 12,5% (= 270000)
         self.assertEqual(estimate_1, Decimal("270000"))
 
         # Arrange: create an initial value for month 2, and an updated value for month 1
@@ -1653,7 +1653,7 @@ class TestMonthlyIncomeUpdate(TestUpdateMixin, TestCase):
         self.create_or_update_objects(month=1, salary_income=10000)
         # Act: run another income estimation (for month 2)
         estimate_2 = self.estimate_income(month=2)
-        # Assert: we now expect 12 months of income 10,000 (= 120,000)
+        # Assert: we now expect 12 months of income 10,000 + 12,5% (= 135000)
         self.assertEqual(estimate_2, Decimal("135000"))
 
     def test_delayed_data_affects_estimated_year_income(self):

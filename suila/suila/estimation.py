@@ -203,6 +203,7 @@ class EstimationEngine:
             .annotate(
                 a_income=Sum("monthlyincomereport__a_income"),
                 u_income=Sum("monthlyincomereport__u_income"),
+                salary_income=Sum("monthlyincomereport__salary_income"),
             )
             .order_by(
                 "person_pk",
@@ -227,6 +228,7 @@ class EstimationEngine:
                     person_month.u_income or 0  # type: ignore[attr-defined]
                 ),
                 # b_income=Decimal(person_month.b_income_from_year or 0),
+                salary_income=person_month.salary_income or 0,
                 signal=person_month.signal,
             )
             for person_month in person_month_qs
@@ -443,7 +445,12 @@ class InYearExtrapolationEngine(EstimationEngine):
             # Så hvis vi ikke har december, skal vi ekstrapolere.
             # Se #72699
             if income_type == IncomeType.A and person_month.month < 12:
-                year_estimate *= Decimal(1.125)
+                salary_sum = sum(item.salary_income for item in relevant_items)
+                if salary_sum > 0:
+                    salary_estimate = salary_sum * Decimal(12 / person_month.month)
+                    year_estimate = (year_estimate - salary_estimate) + (
+                        salary_estimate * Decimal(1.125)
+                    )
 
             return IncomeEstimate(
                 estimated_year_result=year_estimate,

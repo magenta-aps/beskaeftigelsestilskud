@@ -173,6 +173,7 @@ class TestEstimationEngine(TestCase):
             .order_by("person_month__month")
             .values_list("person_month__month", "estimated_year_result")
         )
+        print(income_estimates)
         self.assertEqual(
             income_estimates,
             [
@@ -452,15 +453,15 @@ class TestInYearExtrapolationEngine(TestCase):
             [
                 (Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
                 (Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("4500.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("6750.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("8100.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("8775.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("9642.86"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("9787.50"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("10500"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("10800.00"), Decimal("0.00"), Decimal("0.00")),
-                (Decimal("11045.45"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("4000.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("6000.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("7200.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("7800.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("8571.43"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("8700.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("9333.33"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("9600.00"), Decimal("0.00"), Decimal("0.00")),
+                (Decimal("9818.18"), Decimal("0.00"), Decimal("0.00")),
                 (Decimal("10000.00"), Decimal("0.00"), Decimal("0.00")),
             ],
             start=1,
