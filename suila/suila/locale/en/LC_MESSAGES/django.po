@@ -852,7 +852,8 @@ msgstr ""
 
 #: suila/templates/suila/information_message.html
 msgid "Meddelelse om justering i beskæftigelsesfradrag (Suila-tapit) for 2026"
-msgstr "Notice of adjustment to the employment deduction (Suila-tapit) for 2026"
+msgstr ""
+"Notice of adjustment to the employment deduction (Suila-tapit) for 2026"
 
 #: suila/templates/suila/information_message.html
 msgid "Ændringer i udbetalingen af Suila-tapit i 2026"

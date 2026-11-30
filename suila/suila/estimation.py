@@ -438,6 +438,13 @@ class InYearExtrapolationEngine(EstimationEngine):
             # f.eks.:
             # year_estimate = 12 * 60000 / 8 = 90000
 
+            # Læg 12,5% oveni årsestimatet,
+            # fordi feriepenge for hele året lægges oveni december's indkomst.
+            # Så hvis vi ikke har december, skal vi ekstrapolere.
+            # Se #72699
+            if person_month.month < 12:
+                year_estimate *= Decimal(1.125)
+
             return IncomeEstimate(
                 estimated_year_result=year_estimate,
                 engine=cls.__name__,
