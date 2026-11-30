@@ -228,7 +228,7 @@ class EstimationEngine:
                     person_month.u_income or 0  # type: ignore[attr-defined]
                 ),
                 # b_income=Decimal(person_month.b_income_from_year or 0),
-                salary_income=person_month.salary_income or 0,
+                salary_income=Decimal(person_month.salary_income or 0),
                 signal=person_month.signal,
             )
             for person_month in person_month_qs
