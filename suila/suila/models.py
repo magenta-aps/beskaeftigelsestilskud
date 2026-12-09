@@ -2112,6 +2112,11 @@ class PrismeBatchItem(PermissionsMixin, models.Model):
         null=True,
         on_delete=models.CASCADE,
     )
+    help_package_benefit = models.OneToOneField(
+        "HelpPackageBenefit",
+        null=True,
+        on_delete=models.CASCADE,
+    )
 
     posting_status_file = models.ForeignKey(
         PrismePostingStatusFile,
@@ -3349,3 +3354,19 @@ class NoteAttachment(PermissionsMixin, models.Model):
     @property
     def filename(self):
         return basename(self.file.name)
+
+
+class HelpPackageBenefit(models.Model):
+    person_year = models.ForeignKey(
+        PersonYear,
+        null=False,
+        on_delete=models.CASCADE,
+    )
+    payout_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal(0),
+    )
+    created = models.DateTimeField(
+        auto_now_add=True,
+    )
