@@ -13,8 +13,8 @@ services:
       - ESKAT_VERIFY=/app/knno_ca.cert
 ```
 
-Hvor `<username>` og `<password>` er de samme som man bruger for at forbinde til
-Skattestyrelsens VPN. `knno_ca.cert` ligger i kas-test secrets i salt-repoet.
+Hvor `<username>` og `<password>` er de tilhørende værdier i beskaeftiglsesfradrag/test.sls,
+og `knno_ca.cert` ligger i beskaeftigelsesfradrag/test_secrets i pillarfilerne i salt-repoet.
 Man bør også sætte `eskattest` til at pege på 10.240.79.31 i sin `/etc/hosts`.
 
 Man kan køre kommandoer med docker-compose. For eksempel:

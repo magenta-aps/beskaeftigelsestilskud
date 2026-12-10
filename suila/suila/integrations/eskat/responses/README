@@ -8,6 +8,8 @@ $ cd ./suila/suila/integrations/eskat/responses
 
 $ curl -vk --ntlm -u "<your_username>@nanoq.gl" https://eskattest/eTaxCommonDataApi/swagger/docs/v1 -o swagger_spec.json
 
+(NOTE: If your installation uses libcurl>=8.20.0, omit `--ntlm`)
+
 This requires:
 - an active VPN connection to attavik.nanoq.gl
 - mapping "10.240.79.31" to "eskattest" in /etc/hosts

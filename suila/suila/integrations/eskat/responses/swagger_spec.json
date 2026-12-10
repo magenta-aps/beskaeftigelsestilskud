@@ -164,6 +164,108 @@
         }
       }
     },
+    "/api/examples/getsome": {
+      "get": {
+        "tags": [
+          "Examples"
+        ],
+        "operationId": "Examples_GetSome",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/examples/getsensitive": {
+      "get": {
+        "tags": [
+          "Examples"
+        ],
+        "operationId": "Examples_GetSensitive",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ExampleDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Examples": {
+      "get": {
+        "tags": [
+          "Examples"
+        ],
+        "operationId": "Examples_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Examples/{id}": {
+      "get": {
+        "tags": [
+          "Examples"
+        ],
+        "operationId": "Examples_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
     "/api/expectedincome/get/{cpr}/{year}": {
       "get": {
         "tags": [
@@ -313,6 +415,70 @@
             "description": "OK",
             "schema": {
               "$ref": "#/definitions/ServiceListResponse[ExpectedIncome]"
+            }
+          }
+        }
+      }
+    },
+    "/api/lockedtaxcalculation/get/{fromDate}": {
+      "get": {
+        "tags": [
+          "LockedTaxCalculation"
+        ],
+        "summary": "Retrieves all tax calculations that have been locked on or after the given date.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "LockedTaxCalculation_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "fromDate",
+            "in": "path",
+            "description": "The date to search from (inclusive), formatted as DD-MM-YYYY.",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[LockedTaxCalculation]"
+            }
+          }
+        }
+      }
+    },
+    "/api/monthlyincome/get/{cpr}": {
+      "get": {
+        "tags": [
+          "MonthlyIncome"
+        ],
+        "summary": "Retrieves the monthly income data for a specific CPR number.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "MonthlyIncome_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "cpr",
+            "in": "path",
+            "description": "The CPR number of the individual.",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[MonthlyIncome]"
             }
           }
         }
@@ -802,6 +968,150 @@
         }
       }
     },
+    "/api/taxadvance/get/{cpr}/{year}": {
+      "get": {
+        "tags": [
+          "TaxAdvance"
+        ],
+        "summary": "Retrieves tax advance information for a specific CPR number and year.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "TaxAdvance_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "cpr",
+            "in": "path",
+            "description": "The CPR number of the individual.",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "description": "The year for which tax advance information is requested.",
+            "required": true,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[TaxAdvance]"
+            }
+          }
+        }
+      }
+    },
+    "/api/taxadvancecvr/getbycvr/{cvrnumber}": {
+      "get": {
+        "tags": [
+          "TaxAdvanceCVR"
+        ],
+        "summary": "Retrieves tax advance company relations for a specific CVR number.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "TaxAdvanceCVR_GetByCvr",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "cvrnumber",
+            "in": "path",
+            "description": "The CVR number of the company.",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[TaxAdvanceCVR]"
+            }
+          }
+        }
+      }
+    },
+    "/api/taxadvancecvr/getbycpr/{cprnumber}": {
+      "get": {
+        "tags": [
+          "TaxAdvanceCVR"
+        ],
+        "summary": "Retrieves tax advance company relations for a specific CPR number.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "TaxAdvanceCVR_GetByCpr",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "cprnumber",
+            "in": "path",
+            "description": "The CPR number of the citizen.",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[TaxAdvanceCVR]"
+            }
+          }
+        }
+      }
+    },
+    "/api/taxcard/get/{cpr}/{year}": {
+      "get": {
+        "tags": [
+          "TaxCard"
+        ],
+        "summary": "Retrieves taxcard information for a specific CPR number and year.",
+        "description": "If the data is available in the cache, it returns the cached response; otherwise, it fetches the data from the service and caches it.",
+        "operationId": "TaxCard_Get",
+        "consumes": [],
+        "produces": [
+          "application/json",
+          "text/json"
+        ],
+        "parameters": [
+          {
+            "name": "cpr",
+            "in": "path",
+            "description": "The CPR number of the individual.",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "description": "The year for which taxcard information is requested.",
+            "required": true,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/ServiceListResponse[TaxCard]"
+            }
+          }
+        }
+      }
+    },
     "/api/taxinformation/get/{cpr}/{year}": {
       "get": {
         "tags": [
@@ -1241,6 +1551,17 @@
         }
       }
     },
+    "ExampleDto": {
+      "type": "object",
+      "properties": {
+        "cpr": {
+          "type": "string"
+        },
+        "notSensitive": {
+          "type": "string"
+        }
+      }
+    },
     "ServiceListResponse[ExpectedIncome]": {
       "description": "Represents a generic class for a service list response containing items of type T.\r\nFor a singular response data object use ServiceResponse.",
       "type": "object",
@@ -1330,6 +1651,11 @@
           "description": "Erhvervsindtægter i alt",
           "type": "number"
         },
+        "businessTurnover": {
+          "format": "double",
+          "description": "E1 Omsætning",
+          "type": "number"
+        },
         "catchSaleFactoryIncome": {
           "format": "double",
           "description": "E2 Indhandling",
@@ -1340,15 +1666,106 @@
           "description": "E3 Salg på brættet / husflid",
           "type": "number"
         },
+        "goodsComsumption": {
+          "format": "double",
+          "description": "E4 Vareforbrug",
+          "type": "number"
+        },
+        "operatingCostsCatchSale": {
+          "format": "double",
+          "description": "E5 Driftsomkostninger i forb. med indhandling",
+          "type": "number"
+        },
+        "operatingExpensesOwnCompany": {
+          "format": "double",
+          "description": "E6 Driftsudgifter egen virksomhed",
+          "type": "number"
+        },
+        "taxDepreciation": {
+          "format": "double",
+          "description": "E7 Skattemæssige afskrivninger",
+          "type": "number"
+        },
         "bussinessInterestIncome": {
           "format": "double",
           "description": "E8 Erhvervsmæssige renteindtægter",
+          "type": "number"
+        },
+        "bussinessInterestExpenses": {
+          "format": "double",
+          "description": "E8 Erhvervsmæssige renteudgifter",
           "type": "number"
         },
         "extraordinaryBussinessIncome": {
           "format": "double",
           "description": "E9 Ekstraordinære indtægter",
           "type": "number"
+        },
+        "extraordinaryBussinessExpenses": {
+          "format": "double",
+          "description": "E9 Ekstraordinære udgifter",
+          "type": "number"
+        }
+      }
+    },
+    "ServiceListResponse[LockedTaxCalculation]": {
+      "description": "Represents a generic class for a service list response containing items of type T.\r\nFor a singular response data object use ServiceResponse.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "description": "Gets or sets the list of data of type T.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LockedTaxCalculation"
+          }
+        },
+        "message": {
+          "description": "Gets or sets the message string with an initial value of an empty string.",
+          "type": "string"
+        },
+        "chunk": {
+          "format": "int32",
+          "description": "Gets or sets the chunk value, with a default value of 1.",
+          "type": "integer"
+        },
+        "chunkSize": {
+          "format": "int32",
+          "description": "Gets or sets the size of the chunk.",
+          "type": "integer"
+        },
+        "totalChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of chunks.\r\nDefault value is 1.",
+          "type": "integer"
+        },
+        "totalRecordsInChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of records in chunks.",
+          "type": "integer"
+        }
+      }
+    },
+    "LockedTaxCalculation": {
+      "description": "Represents a locked tax calculation (låst slutopgørelse) for an individual.",
+      "type": "object",
+      "properties": {
+        "cprnumber": {
+          "description": "Represents a CPR (Central Person Register) number as a string.",
+          "type": "string"
+        },
+        "taxYear": {
+          "format": "double",
+          "type": "number"
+        },
+        "lockNumber": {
+          "format": "double",
+          "description": "The sequential lock number of the tax calculation.",
+          "type": "number"
+        },
+        "lockDate": {
+          "format": "date-time",
+          "description": "The date on which the tax calculation was locked.",
+          "type": "string"
         }
       }
     },
@@ -1430,11 +1847,6 @@
           "description": "Gets or sets the public assistance income for a person. (felt: 6)",
           "type": "number"
         },
-        "alimonyIncome": {
-          "format": "double",
-          "description": "Gets or sets the alimony income for a person. (felt: 7)",
-          "type": "number"
-        },
         "disGisIncome": {
           "format": "double",
           "description": "Gets or sets the dis/gis income for a person. (felt: 8)",
@@ -1467,12 +1879,661 @@
         },
         "civilServantPensionIncome": {
           "format": "double",
-          "description": "Gets or sets the employer paid Grenlandic Pension Income for a person. (felt: 13)",
+          "description": "Gets or sets the civil servant pension Income for a person.",
           "type": "number"
         },
         "otherPensionIncome": {
           "format": "double",
-          "description": "Gets or sets the employer paid Grenlandic Pension Income for a person. (felt: 13)",
+          "description": "Gets or sets other pension income for a person.",
+          "type": "number"
+        },
+        "jobSearchAssistance": {
+          "format": "double",
+          "description": "Gets or sets the job search assistance income for a person.",
+          "type": "number"
+        }
+      }
+    },
+    "ServiceListResponse[TaxAdvance]": {
+      "description": "Represents a generic class for a service list response containing items of type T.\r\nFor a singular response data object use ServiceResponse.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "description": "Gets or sets the list of data of type T.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TaxAdvance"
+          }
+        },
+        "message": {
+          "description": "Gets or sets the message string with an initial value of an empty string.",
+          "type": "string"
+        },
+        "chunk": {
+          "format": "int32",
+          "description": "Gets or sets the chunk value, with a default value of 1.",
+          "type": "integer"
+        },
+        "chunkSize": {
+          "format": "int32",
+          "description": "Gets or sets the size of the chunk.",
+          "type": "integer"
+        },
+        "totalChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of chunks.\r\nDefault value is 1.",
+          "type": "integer"
+        },
+        "totalRecordsInChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of records in chunks.",
+          "type": "integer"
+        }
+      }
+    },
+    "TaxAdvance": {
+      "description": "Represents the latest tax advance (forskudsregistrering) for an individual.",
+      "type": "object",
+      "properties": {
+        "cprnumber": {
+          "description": "Represents a CPR (Central Person Register) number as a string.",
+          "type": "string"
+        },
+        "cprnumberdashed": {
+          "description": "CPR number formatted with a dash (DDMMYY-XXXX)",
+          "type": "string"
+        },
+        "taxYear": {
+          "format": "int32",
+          "description": "Year of the data",
+          "type": "integer"
+        },
+        "fullname": {
+          "description": "Full name of the citizen",
+          "type": "string"
+        },
+        "fulladress": {
+          "description": "Full address of the citizen",
+          "type": "string"
+        },
+        "postcode": {
+          "description": "Post code of the citizen",
+          "type": "string"
+        },
+        "municipalityno": {
+          "format": "double",
+          "description": "Tax municipality number",
+          "type": "number"
+        },
+        "municipalityname": {
+          "description": "Tax municipality name",
+          "type": "string"
+        },
+        "municipalityshortname": {
+          "description": "Tax municipality short name",
+          "type": "string"
+        },
+        "pincode": {
+          "description": "Pin code of the citizen",
+          "type": "string"
+        },
+        "taxscope": {
+          "description": "Tax scope (skattepligtsforhold)",
+          "type": "string"
+        },
+        "regDate": {
+          "format": "date-time",
+          "description": "Registration date of the tax advance",
+          "type": "string"
+        },
+        "validDate": {
+          "format": "date-time",
+          "description": "Date from which the tax advance is valid",
+          "type": "string"
+        },
+        "expectaincome": {
+          "description": "Indicates whether A-income is expected",
+          "type": "string"
+        },
+        "personalDeduction": {
+          "format": "double",
+          "description": "PersonalDeduction",
+          "type": "number"
+        },
+        "useddeductbeforevaliddate": {
+          "format": "double",
+          "description": "Deduction used before the valid date",
+          "type": "number"
+        },
+        "businessShareResult": {
+          "format": "double",
+          "description": "BusinessShareResult",
+          "type": "number"
+        },
+        "olddebt": {
+          "format": "double",
+          "description": "Old debt",
+          "type": "number"
+        },
+        "oldDebtPlusInterest": {
+          "format": "double",
+          "description": "OldDebtPlusInterest",
+          "type": "number"
+        },
+        "grossWithoutCatchsale": {
+          "format": "double",
+          "description": "GrossWithoutCatchsale",
+          "type": "number"
+        },
+        "grossWithCatchsale": {
+          "format": "double",
+          "description": "GrossWithCatchsale",
+          "type": "number"
+        },
+        "capitalincome": {
+          "format": "double",
+          "description": "Capital income",
+          "type": "number"
+        },
+        "educationsupportincome": {
+          "format": "double",
+          "description": "Education support income",
+          "type": "number"
+        },
+        "carefeeincome": {
+          "format": "double",
+          "description": "Care fee income",
+          "type": "number"
+        },
+        "otherbincome": {
+          "format": "double",
+          "description": "Other B-income",
+          "type": "number"
+        },
+        "capitaldeduction": {
+          "format": "double",
+          "description": "Capital deduction",
+          "type": "number"
+        },
+        "esubsudeduction": {
+          "format": "double",
+          "description": "ESU/BSU deduction",
+          "type": "number"
+        },
+        "esudeduction": {
+          "format": "double",
+          "description": "ESU deduction",
+          "type": "number"
+        },
+        "bsudeduction": {
+          "format": "double",
+          "description": "BSU deduction",
+          "type": "number"
+        },
+        "uniondeduction": {
+          "format": "double",
+          "description": "Union deduction",
+          "type": "number"
+        },
+        "pensionpaymentincome": {
+          "format": "double",
+          "description": "Pension payment income",
+          "type": "number"
+        },
+        "carefeededuction": {
+          "format": "double",
+          "description": "Care fee deduction",
+          "type": "number"
+        },
+        "otherdeduction": {
+          "format": "double",
+          "description": "Other deduction",
+          "type": "number"
+        },
+        "deductionbeforecatch": {
+          "format": "double",
+          "description": "Deduction before catch sale",
+          "type": "number"
+        },
+        "assessmentdeduction": {
+          "format": "double",
+          "description": "Assessment deduction",
+          "type": "number"
+        },
+        "totaldeduction": {
+          "format": "double",
+          "description": "Total deduction",
+          "type": "number"
+        },
+        "ataxdeduction": {
+          "format": "double",
+          "description": "A-tax deduction",
+          "type": "number"
+        },
+        "businessturnover": {
+          "format": "double",
+          "description": "Business turnover",
+          "type": "number"
+        },
+        "catchsalefactoryincome": {
+          "format": "double",
+          "description": "Catch sale factory income",
+          "type": "number"
+        },
+        "catchsalemarketincome": {
+          "format": "double",
+          "description": "Catch sale market income",
+          "type": "number"
+        },
+        "goodsconsumption": {
+          "format": "double",
+          "description": "Goods consumption",
+          "type": "number"
+        },
+        "operatingcostscatchsale": {
+          "format": "double",
+          "description": "Operating costs for catch sale",
+          "type": "number"
+        },
+        "operatingexpensesowncompany": {
+          "format": "double",
+          "description": "Operating expenses for own company",
+          "type": "number"
+        },
+        "taxdepreciation": {
+          "format": "double",
+          "description": "Tax depreciation",
+          "type": "number"
+        },
+        "businessinterests": {
+          "format": "double",
+          "description": "Business interests",
+          "type": "number"
+        },
+        "businessinterestincome": {
+          "format": "double",
+          "description": "Business interest income",
+          "type": "number"
+        },
+        "businessinterestdeduction": {
+          "format": "double",
+          "description": "Business interest deduction",
+          "type": "number"
+        },
+        "extraordinarypostings": {
+          "format": "double",
+          "description": "Extraordinary postings",
+          "type": "number"
+        },
+        "extraordinaryincome": {
+          "format": "double",
+          "description": "Extraordinary income",
+          "type": "number"
+        },
+        "extraordinarydeduction": {
+          "format": "double",
+          "description": "Extraordinary deduction",
+          "type": "number"
+        },
+        "sharebusinessamount": {
+          "format": "double",
+          "description": "Share business amount",
+          "type": "number"
+        }
+      }
+    },
+    "ServiceListResponse[TaxAdvanceCVR]": {
+      "description": "Represents a generic class for a service list response containing items of type T.\r\nFor a singular response data object use ServiceResponse.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "description": "Gets or sets the list of data of type T.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TaxAdvanceCVR"
+          }
+        },
+        "message": {
+          "description": "Gets or sets the message string with an initial value of an empty string.",
+          "type": "string"
+        },
+        "chunk": {
+          "format": "int32",
+          "description": "Gets or sets the chunk value, with a default value of 1.",
+          "type": "integer"
+        },
+        "chunkSize": {
+          "format": "int32",
+          "description": "Gets or sets the size of the chunk.",
+          "type": "integer"
+        },
+        "totalChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of chunks.\r\nDefault value is 1.",
+          "type": "integer"
+        },
+        "totalRecordsInChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of records in chunks.",
+          "type": "integer"
+        }
+      }
+    },
+    "TaxAdvanceCVR": {
+      "description": "Represents the relation between a company (CVR) and a citizen (CPR) used in tax advance registrations.",
+      "type": "object",
+      "properties": {
+        "cvrnumber": {
+          "description": "The CVR number of the company.",
+          "type": "string"
+        },
+        "cvrname": {
+          "description": "The name of the company.",
+          "type": "string"
+        },
+        "cprnumber": {
+          "description": "The CPR number of the related citizen.",
+          "type": "string"
+        }
+      }
+    },
+    "ServiceListResponse[TaxCard]": {
+      "description": "Represents a generic class for a service list response containing items of type T.\r\nFor a singular response data object use ServiceResponse.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "description": "Gets or sets the list of data of type T.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TaxCard"
+          }
+        },
+        "message": {
+          "description": "Gets or sets the message string with an initial value of an empty string.",
+          "type": "string"
+        },
+        "chunk": {
+          "format": "int32",
+          "description": "Gets or sets the chunk value, with a default value of 1.",
+          "type": "integer"
+        },
+        "chunkSize": {
+          "format": "int32",
+          "description": "Gets or sets the size of the chunk.",
+          "type": "integer"
+        },
+        "totalChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of chunks.\r\nDefault value is 1.",
+          "type": "integer"
+        },
+        "totalRecordsInChunks": {
+          "format": "int32",
+          "description": "Gets or sets the total number of records in chunks.",
+          "type": "integer"
+        }
+      }
+    },
+    "TaxCard": {
+      "description": "Represents a Tax Card for an individual.",
+      "type": "object",
+      "properties": {
+        "cprnumber": {
+          "description": "Represents a CPR (Central Person Register) number as a string.",
+          "type": "string"
+        },
+        "cprnumberdashed": {
+          "description": "CPR number formatted with a dash (DDMMYY-XXXX)",
+          "type": "string"
+        },
+        "taxYear": {
+          "format": "int32",
+          "description": "Year of the data",
+          "type": "integer"
+        },
+        "personalDeduction": {
+          "format": "double",
+          "description": "PersonalDeduction",
+          "type": "number"
+        },
+        "useddeductbeforevaliddate": {
+          "format": "double",
+          "description": "UseDeduction boolean",
+          "type": "number"
+        },
+        "businessShareResult": {
+          "format": "double",
+          "description": "BusinessShareResult",
+          "type": "number"
+        },
+        "oldDebtPlusInterest": {
+          "format": "double",
+          "description": "OldDebtPlusInterest",
+          "type": "number"
+        },
+        "grossWithoutCatchsale": {
+          "format": "double",
+          "description": "GrossWithoutCatchsale",
+          "type": "number"
+        },
+        "grossWithCatchsale": {
+          "format": "double",
+          "description": "GrossWithCatchsale",
+          "type": "number"
+        },
+        "empName": {
+          "description": "EmpName",
+          "type": "string"
+        },
+        "empDepartment": {
+          "description": "EmpDepartment",
+          "type": "string"
+        },
+        "empDepartmentFullname": {
+          "description": "EmpDepartmentFullname",
+          "type": "string"
+        },
+        "deductionPerDay": {
+          "format": "double",
+          "description": "DeductionPerDay",
+          "type": "number"
+        },
+        "deductionPerWeek": {
+          "format": "double",
+          "description": "DeductionPerWeek",
+          "type": "number"
+        },
+        "deductionPerMonth": {
+          "format": "double",
+          "description": "DeductionPerMonth",
+          "type": "number"
+        },
+        "freeCardAmount": {
+          "description": "FreeCardAmount",
+          "type": "string"
+        },
+        "taxPercent": {
+          "format": "int32",
+          "description": "TaxPercent",
+          "type": "integer"
+        },
+        "catchSalePercent": {
+          "format": "int32",
+          "description": "CatchSalePercent",
+          "type": "integer"
+        },
+        "sentToEmployer": {
+          "format": "int32",
+          "description": "SentToEmployer",
+          "type": "integer"
+        },
+        "validDate": {
+          "format": "date-time",
+          "description": "ValidDate",
+          "type": "string"
+        },
+        "regDate": {
+          "format": "date-time",
+          "description": "RegDate",
+          "type": "string"
+        },
+        "fullname": {
+          "type": "string"
+        },
+        "fulladress": {
+          "type": "string"
+        },
+        "postcode": {
+          "type": "string"
+        },
+        "municipalityname": {
+          "type": "string"
+        },
+        "municipalityno": {
+          "format": "double",
+          "type": "number"
+        },
+        "municipalityshortname": {
+          "description": "Tax municipality short name",
+          "type": "string"
+        },
+        "pincode": {
+          "description": "Pin code of the citizen",
+          "type": "string"
+        },
+        "taxscope": {
+          "description": "Tax scope (skattepligtsforhold)",
+          "type": "string"
+        },
+        "expectaincome": {
+          "type": "string"
+        },
+        "olddebt": {
+          "format": "double",
+          "type": "number"
+        },
+        "capitalincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "educationsupportincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "carefeeincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "otherbincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "capitaldeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "esubsudeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "esudeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "bsudeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "uniondeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "pensionpaymentincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "carefeededuction": {
+          "format": "double",
+          "type": "number"
+        },
+        "otherdeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "deductionbeforecatch": {
+          "format": "double",
+          "type": "number"
+        },
+        "assessmentdeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "totaldeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "ataxdeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "businessturnover": {
+          "format": "double",
+          "type": "number"
+        },
+        "catchsalefactoryincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "catchsalemarketincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "goodsconsumption": {
+          "format": "double",
+          "type": "number"
+        },
+        "operatingcostscatchsale": {
+          "format": "double",
+          "type": "number"
+        },
+        "operatingexpensesowncompany": {
+          "format": "double",
+          "type": "number"
+        },
+        "taxdepreciation": {
+          "format": "double",
+          "type": "number"
+        },
+        "businessinterests": {
+          "format": "double",
+          "type": "number"
+        },
+        "businessinterestincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "businessinterestdeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "extraordinarypostings": {
+          "format": "double",
+          "type": "number"
+        },
+        "extraordinaryincome": {
+          "format": "double",
+          "type": "number"
+        },
+        "extraordinarydeduction": {
+          "format": "double",
+          "type": "number"
+        },
+        "sharebusinessamount": {
+          "format": "double",
+          "type": "number"
+        },
+        "btax": {
+          "format": "double",
           "type": "number"
         }
       }
@@ -1539,6 +2600,10 @@
         "endDate": {
           "format": "date-time",
           "description": "The start date of the census. Usually the first date of the year.",
+          "type": "string"
+        },
+        "catchSalePct": {
+          "description": "The catch sale tax pct.",
           "type": "string"
         },
         "taxMunicipalityNumber": {

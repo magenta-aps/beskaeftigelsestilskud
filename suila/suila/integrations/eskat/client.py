@@ -196,3 +196,6 @@ class EskatClient:
 
     def get_tax_scopes(self) -> List[str]:
         return self.get("/api/taxinformation/get/taxscopes")["data"]
+
+    def get_locked_tax_calculation(self, fromdate: str) -> List[dict[str, str|int]]:
+        return self.get(f"/api/lockedtaxcalculation/get/{fromdate}")["data"]
