@@ -8,7 +8,7 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 coverage==7.18.0
-cryptography==42.0.8
+cryptography==51.0.1
 defusedxml==0.7.1
 Django==5.2.20
 django-bootstrap5==26.4
