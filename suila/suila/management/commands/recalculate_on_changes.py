@@ -4,7 +4,7 @@
 from datetime import date
 from dateutil.parser import isoparse
 from itertools import batched
-from typing import List
+from typing import Dict, List
 
 from django.core.management import call_command
 from django.db.models import OuterRef, Subquery
@@ -25,50 +25,60 @@ class Command(SuilaBaseCommand):
         person_years_to_recalculate = get_person_years_to_recalculate(
             locked_tax_calculations
         )
-        # TODO: Change to only work on the person yearsto recalculate
-        for year in range(current_year - 5, current_year + 1):
-            updated_annual_incomes: List[AnnualIncome] = self.fetch_annual_income(year)
-            for annual_income in updated_annual_incomes:
 
-                # Genberegn tilskud for det pågældende skatteår
-                # evt. ved kørsel af jobbet calculate_benefit:
-                person_year = annual_income.person_year
-                for month in range(1, 13):
-                    call_command(
-                        "calculate_benefit",
-                        person_year.year.year,
-                        month,
-                        person_year.person.cpr,
-                    )
+        updated_annual_incomes: List[AnnualIncome] = self.fetch_annual_income(
+            person_years_to_recalculate,
+        )
 
-            # Opret nye årsopgørelser
-            # evt. ved kørsel af jobbet generate_final_settlements:
-            ids = list(
-                AnnualIncome.objects.filter(pk__in=updated_annual_incomes).values_list(
-                    "person_year__person_id", flat=True
+        for annual_income in updated_annual_incomes:
+            # Genberegn tilskud for det pågældende skatteår
+            # evt. ved kørsel af jobbet calculate_benefit:
+            person_year = annual_income.person_year
+            for month in range(1, 13):
+                call_command(
+                    "calculate_benefit",
+                    person_year.year.year,
+                    month,
+                    person_year.person.cpr,
                 )
+
+        # Opret nye årsopgørelser
+        # evt. ved kørsel af jobbet generate_final_settlements:
+        ids = list(
+            AnnualIncome.objects.filter(pk__in=updated_annual_incomes).values_list(
+                "person_year__person_id", flat=True
             )
-            for chunk in batched(ids, 50):
-                call_command("generate_final_settlements", year, ids=chunk)
+        )
+        for chunk in batched(ids, 50):
+            call_command("generate_final_settlements", year, ids=chunk)
 
-    def fetch_annual_income(self, year) -> List[AnnualIncome]:
-        fetch_chunk_size = 20
-        insert_chunk_size = 50
-
+    def fetch_annual_income(self, person_years) -> List[AnnualIncome]:
         client = EskatClient.from_settings()
-        load = DataLoad.objects.create(
-            source="eskat",
-            parameters={"year": year, "typ": "annualincome"},
-        )
-
-        annual_income_data = client.get_annual_income(
-            year, None, chunk_size=fetch_chunk_size
-        )
         changed: List[AnnualIncome] = []
-        for chunk in batched(annual_income_data, insert_chunk_size):
-            changed += AnnualIncomeHandler.create_or_update_objects(
-                chunk, load, self.stdout
+        insert_chunk_size = 40
+
+        # Group PersonYears by year
+        year_sorted_dict: Dict[int, List[PersonYear|None]] = {
+            person_year.year.year: [] for person_year in person_years
+        }
+        for person_year in person_years:
+            year_sorted_dict[person_year.year.year].append(person_year)
+
+        for year in year_sorted_dict.keys():
+            load = DataLoad.objects.create(
+                source="eskat",
+                parameters={"year": year, "typ": "annualincome"},
             )
+            annual_income_data: List[AnnualIncome] = []
+            for person_year in year_sorted_dict[year]:
+                annual_income_data.append(client.get_annual_income(
+                    year, person_year.person.cpr,
+                ))
+
+            for chunk in batched(annual_income_data, insert_chunk_size):
+                changed += AnnualIncomeHandler.create_or_update_objects(
+                    chunk, load, self.stdout
+                )
         return changed
 
     def fetch_annual_income_alternative(self, year) -> List[AnnualIncome]:
