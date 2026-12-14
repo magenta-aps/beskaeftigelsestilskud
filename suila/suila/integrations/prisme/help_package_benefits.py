@@ -8,6 +8,7 @@ from django.db.models import CharField, F, Q, QuerySet, Value
 from django.db.models.functions import Cast, LPad, Substr
 
 from suila.integrations.prisme.benefits import BaseExport
+from suila.integrations.prisme.g68g69 import G68G69TransactionPair
 from suila.models import HelpPackageBenefit, PrismeBatch, PrismeBatchItem
 
 
@@ -127,8 +128,8 @@ class HelpPackageBenefitExport(BaseExport):
         self,
         prisme_batch: PrismeBatch,
         obj,
-        transaction_pair,
-        invoice_no,
+        transaction_pair: G68G69TransactionPair,
+        invoice_no: str,
     ) -> PrismeBatchItem:
         return PrismeBatchItem(
             prisme_batch=prisme_batch,

@@ -97,8 +97,8 @@ class BaseExport:
         self,
         prisme_batch: PrismeBatch,
         obj,
-        transaction_pair,
-        invoice_no,
+        transaction_pair: G68G69TransactionPair,
+        invoice_no: str,
     ) -> PrismeBatchItem:
         raise NotImplementedError("must be implemented by subclass")  # pragma: no cover
 
