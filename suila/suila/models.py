@@ -1620,6 +1620,13 @@ class MonthlyIncomeReport(PermissionsMixin, models.Model):
         blank=False,
         default=Decimal(0),
     )
+    job_search_assistance = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=False,
+        blank=False,
+        default=Decimal(0),
+    )
 
     # TODO: More fields?
 
