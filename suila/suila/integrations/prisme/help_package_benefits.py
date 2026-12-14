@@ -59,10 +59,10 @@ class HelpPackageBenefitExport(BaseExport):
 
     def get_posting_text(self, obj: HelpPackageBenefit) -> str:
         cpr: str = obj.identifier  # type: ignore[attr-defined]
-        return f"SUILA-TAPIT-{cpr}-ÅOP{self._year - 2000}"
+        return f"SUILA-TAPIT-{cpr}-HJLP{self._year - 2000}"
 
     def get_transaction_text(self, obj: HelpPackageBenefit) -> str:
-        return f"Suila.gl - Årsopgørelse {self._year}"
+        return f"Suila.gl - Hjælpepakke {self._year}"
 
     def get_payment_amount(self, obj: HelpPackageBenefit) -> Decimal | None:
         result = obj.payout_amount
