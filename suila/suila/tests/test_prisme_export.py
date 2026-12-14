@@ -1000,7 +1000,7 @@ class TestHelpPackageBenefitExport(BaseEnvMixin, ExportTest):
         # Assert: the field `Posteringstekst` is present and its value follows the
         # expected format.
         posting_text = self._get_floating_field(prisme_batch_item.g69_content, 153)
-        self.assertEqual(posting_text, f"SUILA-TAPIT-{self.person.cpr}-ÅOP25")
+        self.assertEqual(posting_text, f"SUILA-TAPIT-{self.person.cpr}-HJLP25")
 
         # Assert: the field `BetalingstekstLinje` contains the expected text in
         # floating field 40 (which is the first `BetalingstekstLinje` field.)
@@ -1010,7 +1010,7 @@ class TestHelpPackageBenefitExport(BaseEnvMixin, ExportTest):
             length=2,
         )
         self.assertEqual(
-            payment_text, f"Suila.gl - Årsopgørelse {self.personyear.year.year}"
+            payment_text, f"Suila.gl - Hjælpepakke {self.personyear.year.year}"
         )
 
         # Assert: the field `Fakturanummer` is present and its value follows the
