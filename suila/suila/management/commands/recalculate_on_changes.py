@@ -15,7 +15,6 @@ from suila.management.commands.common import SuilaBaseCommand
 from suila.models import AnnualIncome, DataLoad, PersonYear
 
 
-
 class Command(SuilaBaseCommand):
     def _handle(self):
         current_year = date.today().year
@@ -58,7 +57,7 @@ class Command(SuilaBaseCommand):
         insert_chunk_size = 40
 
         # Group PersonYears by year
-        year_sorted_dict: Dict[int, List[PersonYear|None]] = {
+        year_sorted_dict: Dict[int, List[PersonYear | None]] = {
             person_year.year.year: [] for person_year in person_years
         }
         for person_year in person_years:
@@ -71,9 +70,12 @@ class Command(SuilaBaseCommand):
             )
             annual_income_data: List[AnnualIncome] = []
             for person_year in year_sorted_dict[year]:
-                annual_income_data.append(client.get_annual_income(
-                    year, person_year.person.cpr,
-                ))
+                annual_income_data.append(
+                    client.get_annual_income(
+                        year,
+                        person_year.person.cpr,
+                    )
+                )
 
             for chunk in batched(annual_income_data, insert_chunk_size):
                 changed += AnnualIncomeHandler.create_or_update_objects(
@@ -93,14 +95,14 @@ class Command(SuilaBaseCommand):
             qs = PersonYear.objects.annotate(
                 latest_annualincome_date=Subquery(
                     AnnualIncome.objects.filter(personyear=OuterRef("pk"))
-                    .order_by("-created").values("created")[:1]
+                    .order_by("-created")
+                    .values("created")[:1]
                 ),
             ).filter(
                 year=ltc["taxYear"],
-                person.cpr=ltc["cprnumber"],
+                person__cpr=ltc["cprnumber"],
                 latest_annualincome_date_lt=isoparse(ltc["lockDate"]),
             )
             if qs.exists:
                 person_years_to_recalculate.append(qs.first())
         return person_years_to_recalculate
-

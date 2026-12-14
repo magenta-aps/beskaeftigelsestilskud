@@ -185,7 +185,8 @@ class TaxAdvance:
 @dataclass
 class TaxAdvanceCVR:
     """
-    Represents the relation between a company (CVR) and a citizen (CPR) used in tax advance registrations.
+    Represents the relation between a company (CVR) and a citizen (CPR)
+    used in tax advance registrations.
     """
 
     cvrnumber: str | None = None
