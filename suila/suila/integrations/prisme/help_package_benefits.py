@@ -23,9 +23,9 @@ class HelpPackageBenefitExport(BaseExport):
     def get_queryset(self):
         # Find the primary key of each latest `HelpPackageBenefit` for each `PersonYear`
         latest_per_person_year: QuerySet[HelpPackageBenefit] = (
-            HelpPackageBenefit.objects.order_by("person_year__pk", "-created").distinct(
-                "person_year__pk"
-            )
+            HelpPackageBenefit.objects.filter(payout_amount__gt=0)
+            .order_by("person_year__pk", "-created")
+            .distinct("person_year__pk")
         )
         pks: list[int] = list(latest_per_person_year.values_list("pk", flat=True))
         qs: QuerySet[HelpPackageBenefit] = HelpPackageBenefit.objects.filter(
@@ -136,5 +136,5 @@ class HelpPackageBenefitExport(BaseExport):
             g68_content=transaction_pair.g68,
             g69_content=transaction_pair.g69,
             invoice_no=invoice_no,
-            paused=obj.annual_income.person_year.person.paused,
+            paused=obj.person_year.person.paused,
         )
