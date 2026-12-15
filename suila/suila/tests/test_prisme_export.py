@@ -25,9 +25,11 @@ from tenQ.writer.g68 import (
 
 from suila.integrations.prisme.benefits import BaseExport, BatchExport
 from suila.integrations.prisme.final_settlements import FinalSettlementExport
+from suila.integrations.prisme.help_package_benefits import HelpPackageBenefitExport
 from suila.models import (
     AnnualIncome,
     FinalSettlement,
+    HelpPackageBenefit,
     ManagementCommands,
     Person,
     PersonMonth,
@@ -909,3 +911,177 @@ class TestFinalSettlementExport(BaseEnvMixin, ExportTest):
             annual_income=annual_income,
         )
         return final_settlement
+
+
+class TestHelpPackageBenefitExport(BaseEnvMixin, ExportTest):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.year.year = 2025
+        cls.year.save()
+        cls.personyear.year = cls.year
+        cls.personyear.save()
+
+    def test_init(self):
+        export = self._get_instance()
+        self.assertEqual(export._year, 2025)
+        self.assertEqual(export._month, date.today().month)
+
+    def test_get_queryset(self):
+        # Arrange
+        self._add_help_package_benefit(Decimal("20_000"))
+        export: HelpPackageBenefitExport = self._get_instance()
+        # Act
+        queryset = export.get_queryset()
+        # Assert
+        self.assertQuerySetEqual(
+            queryset,
+            [
+                (
+                    # "identifier": CPR as string
+                    str(self.person.cpr),
+                    # "prefix": first two digits of CPR (as string)
+                    str(self.person.cpr)[:2],
+                    # `max_benefit`: amount owed to/by person
+                    Decimal("20000.00"),
+                )
+            ],
+            transform=lambda obj: (obj.identifier, obj.prefix, obj.payout_amount),
+        )
+
+    def test_get_queryset_excludes_zero_results(self):
+        # Arrange
+        self._add_help_package_benefit(Decimal("0"))
+        export = self._get_instance()
+        # Act
+        queryset = export.get_queryset()
+        # Assert
+        self.assertQuerySetEqual(queryset, [])
+
+    def test_get_prisme_batch_item(self):
+        # Arrange
+        self._add_help_package_benefit(Decimal("200_000"))
+        export = self._get_instance()
+        help_package_benefit: HelpPackageBenefit = export.get_queryset()[0]
+        self.prisme_batch, _ = PrismeBatch.objects.get_or_create(
+            prefix=int(self.person.cpr[0]), export_date=date(2025, 1, 1)
+        )
+
+        # Act
+        prisme_batch_item = export.get_prisme_batch_item(
+            self.prisme_batch,
+            help_package_benefit,
+            export.get_g68_g69_transaction_writer(),
+        )
+
+        # Assert basic attributes are present
+        self.assertEqual(prisme_batch_item.prisme_batch, self.prisme_batch)
+        self.assertEqual(prisme_batch_item.help_package_benefit, help_package_benefit)
+        self.assertIsInstance(prisme_batch_item.g68_content, str)
+        self.assertIsInstance(prisme_batch_item.g69_content, str)
+
+        # Assert: the expected account alias is found in the G69 transaction
+        account_alias = self._get_floating_field(prisme_batch_item.g69_content, 111)
+        self.assertEqual(
+            account_alias,
+            # Finanslov, art, kommunekode, skatteår
+            "240614" + "242040195" + "10400" + "25",
+        )
+
+        # Assert: G69 contains CPR in `Ydelsesmodtager` (field 133) and specifies CPR
+        # (02) in `YdelsesmodtagerNrkode` (field 132)
+        ydelsesmodtager_nrkode = self._get_floating_field(
+            prisme_batch_item.g69_content, 132
+        )
+        ydelsesmodtager = self._get_floating_field(prisme_batch_item.g69_content, 133)
+        self.assertEqual(ydelsesmodtager_nrkode, "02")
+        self.assertEqual(ydelsesmodtager, self.person.cpr)
+
+        # Assert: the field `Posteringstekst` is present and its value follows the
+        # expected format.
+        posting_text = self._get_floating_field(prisme_batch_item.g69_content, 153)
+        self.assertEqual(posting_text, f"SUILA-TAPIT-{self.person.cpr}-HJLP25")
+
+        # Assert: the field `BetalingstekstLinje` contains the expected text in
+        # floating field 40 (which is the first `BetalingstekstLinje` field.)
+        payment_text = self._get_floating_field(
+            prisme_batch_item.g68_content,
+            BetalingstekstLinje._min_id,
+            length=2,
+        )
+        self.assertEqual(
+            payment_text, f"Suila.gl - Hjælpepakke {self.personyear.year.year}"
+        )
+
+        # Assert: the field `Fakturanummer` is present and its value follows the
+        # expected format.
+        # Format: Prisme batch ID (15 digits, zero padded), followed by line number
+        # (5 digits, zero padded.)
+        invoice_no = self._get_floating_field(
+            prisme_batch_item.g68_content,
+            Fakturanummer.id,
+            length=2,
+        )
+        self.assertRegex(invoice_no, f"{self.prisme_batch.pk:015d}\\d{{5}}")
+        self.assertEqual(invoice_no, prisme_batch_item.invoice_no)
+
+    def test_export_batches(self):
+        # Arrange
+        self._add_help_package_benefit(Decimal("200_000"))
+        export = self._get_instance()
+        stdout = Mock()
+        with patch(
+            "suila.integrations.prisme.benefits.put_file_in_prisme_folder"
+        ) as mock_put_file_in_prisme_folder:
+            # Act
+            export.export_batches(stdout, verbosity=2)
+            # Assert
+            mock_put_file_in_prisme_folder.assert_called()
+            self._assert_prisme_batch_items_state(
+                export,
+                mock_put_file_in_prisme_folder,
+                stdout,
+                # One batch, prefix 32 (non-mod11 CPR)
+                [32],
+                # Folders and filenames written
+                [
+                    # One regular file written to non-mod11 folder
+                    (
+                        "g68g69_mod11_cpr",
+                        "SUILA_hjaelpepakke_G68_export_32_" f"{export._year}.g68",
+                    ),
+                    # One control list file
+                    (
+                        "kontrolliste",
+                        "SUILA_kontrolliste_hjaelpepakke_"
+                        f"{export._year + 1}_{export._month:02d}.csv",
+                    ),
+                ],
+            )
+
+    def test_export_batches_reports_failure(self):
+        for verbosity in (1, 2):
+            self._add_help_package_benefit(Decimal("200_000"))
+            export = self._get_instance()
+            stdout = Mock()
+            with patch(
+                "suila.integrations.prisme.benefits.put_file_in_prisme_folder",
+                side_effect=ClientException("Uh-oh"),
+            ):
+                with self.subTest(verbosity=verbosity):
+                    # Act
+                    export.export_batches(stdout, verbosity=verbosity)
+                    # Assert
+                    self._assert_stdout_write_contains(
+                        stdout, "FAILED to export 1 batch(es)"
+                    )
+
+    def _get_instance(self) -> HelpPackageBenefitExport:
+        return HelpPackageBenefitExport(2025, date(2026, 9, 16), date(2026, 9, 17))
+
+    def _add_help_package_benefit(self, amount: Decimal) -> HelpPackageBenefit:
+        benefit, _ = HelpPackageBenefit.objects.get_or_create(
+            person_year=self.personyear,
+            payout_amount=amount,
+        )
+        return benefit
