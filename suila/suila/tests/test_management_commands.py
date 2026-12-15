@@ -937,3 +937,26 @@ class ExportFinalSettlementsToPrismeTest(BaseTestCase):
                 posting_date=date.today(),
                 payment_date=date.today() + relativedelta(days=1),
             )
+
+
+class ExportHelpPackageBenefitsToPrismeTest(BaseTestCase):
+    @patch(
+        "suila.integrations.prisme.help_package_benefits."
+        "HelpPackageBenefitExport.export_batches"
+    )
+    def test_command_invokes_export(self, mock_export_batches):
+        call_command(
+            "export_help_package_benefits_to_prisme",
+            posting_date=date.today(),
+            payment_date=date.today() + relativedelta(days=1),
+        )
+        self.assertTrue(mock_export_batches.called)
+
+    def test_command_fails_on_current_year(self):
+        with self.assertRaises(CommandError):
+            call_command(
+                "export_help_package_benefits_to_prisme",
+                year=date.today().year,
+                posting_date=date.today(),
+                payment_date=date.today() + relativedelta(days=1),
+            )
