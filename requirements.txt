@@ -67,7 +67,7 @@ types-PyYAML==6.0.12.20261206
 types-requests==2.33.0.20261030
 types-tabulate==0.10.0.20261206
 typing_extensions==4.16.0
-urllib3==2.8.0
+urllib3==2.8.1
 WeasyPrint==70.0
 wheel==0.48.0
 whitenoise==6.12.0
