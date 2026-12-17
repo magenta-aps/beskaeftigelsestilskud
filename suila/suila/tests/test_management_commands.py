@@ -8,6 +8,7 @@ from concurrent.futures import Future
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 from typing import Any, Dict, Set
 from unittest.mock import ANY, MagicMock, call, patch
 
@@ -28,10 +29,15 @@ from suila.models import (
     FinalSettlement,
     JobLog,
     ManagementCommands,
+    MonthlyIncomeReport,
     Person,
+    PersonMonth,
     PersonYear,
+    PersonYearAssessment,
     StatusChoices,
     SuilaEboksMessage,
+    TaxInformationPeriod,
+    Year,
 )
 
 
@@ -960,3 +966,79 @@ class ExportHelpPackageBenefitsToPrismeTest(BaseTestCase):
                 posting_date=date.today(),
                 payment_date=date.today() + relativedelta(days=1),
             )
+
+
+class SortSub100KTest(BaseTestCase):
+    def setUp(self):
+        Year.objects.create(year=2026)
+        p1 = Person.objects.create(
+            cpr="1011970579",
+        )
+        p2 = Person.objects.create(
+            cpr="1111970579",
+        )
+        py1 = PersonYear.objects.create(
+            person=p1,
+            year=Year.objects.get(year=2026),
+        )
+        py2 = PersonYear.objects.create(
+            person=p2,
+            year=Year.objects.get(year=2026),
+        )
+        TaxInformationPeriod.objects.create(
+            person_year=py1,
+            start_date=datetime(2025, 1, 1, 1, 1, 1),
+            end_date=datetime(2028, 1, 1, 1, 1, 1),
+            tax_scope="LIM",
+        )
+        TaxInformationPeriod.objects.create(
+            person_year=py2,
+            start_date=datetime(2025, 1, 1, 1, 1, 1),
+            end_date=datetime(2028, 1, 1, 1, 1, 1),
+            tax_scope="FULL",
+        )
+        pm1 = PersonMonth.objects.create(
+            person_year=py1,
+            month=2,
+            has_paid_b_tax=False,
+            import_date=datetime.now(),
+        )
+        pm2 = PersonMonth.objects.create(
+            person_year=py2,
+            month=1,
+            has_paid_b_tax=False,
+            import_date=datetime.now(),
+        )
+        pm3 = PersonMonth.objects.create(
+            person_year=py2,
+            month=2,
+            has_paid_b_tax=True,
+            import_date=datetime.now(),
+        )
+        MonthlyIncomeReport.objects.create(
+            person_month=pm1,
+            salary_income=Decimal("10000"),
+        )
+        MonthlyIncomeReport.objects.create(
+            person_month=pm2,
+            salary_income=Decimal("10000"),
+        )
+        MonthlyIncomeReport.objects.create(
+            person_month=pm3,
+            salary_income=Decimal("0"),
+        )
+        PersonYearAssessment.objects.create(
+            person_year=py2, other_b_income=Decimal("60000")
+        )
+        Path("/upload/Uddannelsesstøtte").mkdir(parents=True, exist_ok=True)
+        with open("/upload/Uddannelsesstøtte/testfile.csv", "w") as file:
+            file.write("-;TAX_YEAR;MOUNTH;CPR;BELOEB\n")
+            file.write(f"EduSup;2026;1;{py2.person.cpr};500")
+
+    def test_command(self):
+        call_command("73378_sort_sub_100_000")
+        df = pd.read_csv("/upload/IncomeSum.csv", sep=";")
+        self.assertEqual(df.at[0, "IncomeTotal"], 10000 + 500 + 60000 / 12)
+        # Cleanup
+        Path("/upload/Uddannelsesstøtte/testfile.csv").unlink(missing_ok=True)
+        Path("/upload/Uddannelsesstøtte").rmdir()
