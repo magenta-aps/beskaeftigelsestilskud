@@ -21,7 +21,13 @@ from django.db.models import (
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
-from suila.models import MonthlyIncomeReport, Person, PersonMonth, PersonYearAssessment
+from suila.models import (
+    AnnualIncome,
+    MonthlyIncomeReport,
+    Person,
+    PersonMonth,
+    PersonYearAssessment,
+)
 
 
 class Command(BaseCommand):
@@ -103,22 +109,27 @@ class Command(BaseCommand):
                 )
                 person_months = person_months.order_by("-id")[:12]
 
-                # Include PersonYearAssessments for B-Tax information
-                assessed_2025 = PersonYearAssessment.objects.filter(
+                # Use FinalSettlement B-Income data for 2025
+                annual_2025 = AnnualIncome.objects.filter(
                     person_year__person=person,
                     person_year__year=2025,
-                    latest=True,
-                ).last()
+                ).order_by("-created")[0]
+                annual_2025.update_amounts()
+                annual_b_income_2025 = annual_2025.summarized_b_income or Decimal("0")
+                # Total amount of months w. B-tax in 2025 to adjust monthly B-income
+                months_w_b_tax_2025 = 0
+                months_w_b_tax_2025 = PersonMonth.objects.filter(
+                    person_year__person=person,
+                    person_year__year=2025,
+                    has_paid_b_tax=True,
+                ).count()
+
+                # Use PersonYearAssessments for B-Tax information 2026
                 assessed_2026 = PersonYearAssessment.objects.filter(
                     person_year__person=person,
                     person_year__year=2026,
                     latest=True,
                 ).last()
-                assessed_b_income_2025 = (
-                    assessed_2025.assessed_b_incomes - assessed_2025.assessed_b_expenses
-                    if assessed_2025
-                    else Decimal("0")
-                )
                 assessed_b_income_2026 = (
                     assessed_2026.assessed_b_incomes - assessed_2026.assessed_b_expenses
                     if assessed_2026
@@ -153,7 +164,7 @@ class Command(BaseCommand):
                     assessed_b_income=Case(  # Estimate B-tax income pr. month
                         When(
                             Q(has_paid_b_tax=True, person_year__year=2025),
-                            then=Value(assessed_b_income_2025 / 12),
+                            then=Value(annual_b_income_2025 / months_w_b_tax_2025),
                         ),
                         When(
                             Q(has_paid_b_tax=True, person_year__year=2026),
