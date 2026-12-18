@@ -1067,4 +1067,20 @@ class SortSub100KTest(BaseTestCase):
         self.assertEqual(df.at[0, "IncomeTotal"], 10000 + 60000 / 12 + 500 + 50)
         # Cleanup
         Path("/upload/Uddannelsesstøtte/testfile.csv").unlink(missing_ok=True)
+        Path("/upload/IncomeSum.csv").unlink(missing_ok=True)
+        Path("/upload/Uddannelsesstøtte").rmdir()
+
+    def test_command_without_annualincome(self):
+        AnnualIncome.objects.get(
+            person_year__person__cpr="1111970579",
+            person_year__year=2025,
+        ).delete()
+
+        call_command("73378_sort_sub_100_000")
+        df = pd.read_csv("/upload/IncomeSum.csv", sep=";")
+        # Only person2 should have an IncomeTotal = 15500
+        self.assertEqual(df.at[0, "IncomeTotal"], 10000 + 60000 / 12 + 500)
+        # Cleanup
+        Path("/upload/Uddannelsesstøtte/testfile.csv").unlink(missing_ok=True)
+        Path("/upload/IncomeSum.csv").unlink(missing_ok=True)
         Path("/upload/Uddannelsesstøtte").rmdir()
