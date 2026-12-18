@@ -971,6 +971,7 @@ class ExportHelpPackageBenefitsToPrismeTest(BaseTestCase):
 class SortSub100KTest(BaseTestCase):
     def setUp(self):
         Year.objects.create(year=2026)
+        Year.objects.create(year=2025)
         p1 = Person.objects.create(
             cpr="1011970579",
         )
@@ -985,6 +986,10 @@ class SortSub100KTest(BaseTestCase):
             person=p2,
             year=Year.objects.get(year=2026),
         )
+        py3 = PersonYear.objects.create(
+            person=p2,
+            year=Year.objects.get(year=2025),
+        )
         TaxInformationPeriod.objects.create(
             person_year=py1,
             start_date=datetime(2025, 1, 1, 1, 1, 1),
@@ -993,6 +998,12 @@ class SortSub100KTest(BaseTestCase):
         )
         TaxInformationPeriod.objects.create(
             person_year=py2,
+            start_date=datetime(2025, 1, 1, 1, 1, 1),
+            end_date=datetime(2028, 1, 1, 1, 1, 1),
+            tax_scope="FULL",
+        )
+        TaxInformationPeriod.objects.create(
+            person_year=py3,
             start_date=datetime(2025, 1, 1, 1, 1, 1),
             end_date=datetime(2028, 1, 1, 1, 1, 1),
             tax_scope="FULL",
@@ -1015,6 +1026,16 @@ class SortSub100KTest(BaseTestCase):
             has_paid_b_tax=True,
             import_date=datetime.now(),
         )
+        pm4 = PersonMonth.objects.create(
+            person_year=py3,
+            month=11,
+            has_paid_b_tax=True,
+            import_date=datetime.now(),
+        )
+        AnnualIncome.objects.create(
+            person_year=py3,
+            other_b_income=Decimal("50"),
+        )
         MonthlyIncomeReport.objects.create(
             person_month=pm1,
             salary_income=Decimal("10000"),
@@ -1025,6 +1046,10 @@ class SortSub100KTest(BaseTestCase):
         )
         MonthlyIncomeReport.objects.create(
             person_month=pm3,
+            salary_income=Decimal("0"),
+        )
+        MonthlyIncomeReport.objects.create(
+            person_month=pm4,
             salary_income=Decimal("0"),
         )
         PersonYearAssessment.objects.create(
@@ -1038,7 +1063,8 @@ class SortSub100KTest(BaseTestCase):
     def test_command(self):
         call_command("73378_sort_sub_100_000")
         df = pd.read_csv("/upload/IncomeSum.csv", sep=";")
-        self.assertEqual(df.at[0, "IncomeTotal"], 10000 + 500 + 60000 / 12)
+        # Only person2 should have an IncomeTotal = 15550
+        self.assertEqual(df.at[0, "IncomeTotal"], 10000 + 60000 / 12 + 500 + 50)
         # Cleanup
         Path("/upload/Uddannelsesstøtte/testfile.csv").unlink(missing_ok=True)
         Path("/upload/Uddannelsesstøtte").rmdir()
