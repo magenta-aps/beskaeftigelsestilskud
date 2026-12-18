@@ -110,12 +110,21 @@ class Command(BaseCommand):
                 person_months = person_months.order_by("-id")[:12]
 
                 # Use FinalSettlement B-Income data for 2025
-                annual_2025 = AnnualIncome.objects.filter(
-                    person_year__person=person,
-                    person_year__year=2025,
-                ).order_by("-created")[0]
-                annual_2025.update_amounts()
-                annual_b_income_2025 = annual_2025.summarized_b_income or Decimal("0")
+                annual_2025 = (
+                    AnnualIncome.objects.filter(
+                        person_year__person=person,
+                        person_year__year=2025,
+                    )
+                    .order_by("-created")
+                    .first()
+                )
+                if annual_2025:
+                    annual_2025.update_amounts()
+                    annual_b_income_2025 = annual_2025.summarized_b_income or Decimal(
+                        "0"
+                    )
+                else:
+                    annual_b_income_2025 = Decimal("0")
                 # Total amount of months w. B-tax in 2025 to adjust monthly B-income
                 months_w_b_tax_2025 = 0
                 months_w_b_tax_2025 = PersonMonth.objects.filter(
