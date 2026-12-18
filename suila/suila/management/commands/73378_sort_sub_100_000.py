@@ -132,6 +132,9 @@ class Command(BaseCommand):
                     person_year__year=2025,
                     has_paid_b_tax=True,
                 ).count()
+                person_months = person_months.annotate(
+                    months_w_b_tax_2025=months_w_b_tax_2025,
+                )
 
                 # Use PersonYearAssessments for B-Tax information 2026
                 assessed_2026 = PersonYearAssessment.objects.filter(
@@ -172,7 +175,11 @@ class Command(BaseCommand):
                     ),
                     assessed_b_income=Case(  # Estimate B-tax income pr. month
                         When(
-                            Q(has_paid_b_tax=True, person_year__year=2025),
+                            Q(
+                                has_paid_b_tax=True,
+                                person_year__year=2025,
+                                months_w_b_tax__gt=0,
+                            ),
                             then=Value(annual_b_income_2025 / months_w_b_tax_2025),
                         ),
                         When(
