@@ -77,7 +77,6 @@ class Command(BaseCommand):
                         "-": str,
                         "TAX_YEAR": int,
                         "MOUNTH": int,
-                        "CPR": str,
                         "BELOEB": int,
                     },
                     converters={"CPR": lambda value: str(value).zfill(10)},
@@ -87,6 +86,7 @@ class Command(BaseCommand):
 
         # Get IDs for adults, who are fully tax liable in all of 2026 and Jan. 2027
         for person in adults:
+            print(f"Handling {person}")
             skip = False
             person_months = PersonMonth.objects.filter(
                 Q(person_year__person=person),
@@ -94,11 +94,15 @@ class Command(BaseCommand):
                 | Q(person_year__year=2026)
                 | Q(person_year__year=2027, month=1),
             )
+            if not person_months.exists():
+                skip = True
+
             for person_month in person_months:
                 if not person_month.has_tax_information_period:
                     skip = True
                     break
             if skip:
+                print("Skipped")
                 continue
             else:
                 # Now only look at a period from 2025-10-01 to 2026-09-30 for income
@@ -108,6 +112,11 @@ class Command(BaseCommand):
                     | Q(person_year__year=2026, month__lte=9),
                 )
                 person_months = person_months.order_by("-id")[:12]
+                if not person_months.exists():
+                    print(
+                        f"Skipping {person} for not having income in calculation months"
+                    )
+                    continue
 
                 # Use FinalSettlement B-Income data for 2025
                 annual_2025 = (
@@ -126,14 +135,18 @@ class Command(BaseCommand):
                 else:
                     annual_b_income_2025 = Decimal("0")
                 # Total amount of months w. B-tax in 2025 to adjust monthly B-income
-                months_w_b_tax_2025 = 0
                 months_w_b_tax_2025 = PersonMonth.objects.filter(
                     person_year__person=person,
                     person_year__year=2025,
                     has_paid_b_tax=True,
                 ).count()
+
+                # Failsafe to handle person, who has 0 in both of these
+                if months_w_b_tax_2025 < 1 and annual_b_income_2025 < 1:
+                    months_w_b_tax_2025 = 1
+
                 person_months = person_months.annotate(
-                    months_w_b_tax_2025=months_w_b_tax_2025,
+                    months_w_b_tax_2025=Value(months_w_b_tax_2025),
                 )
 
                 # Use PersonYearAssessments for B-Tax information 2026
@@ -149,44 +162,48 @@ class Command(BaseCommand):
                 )
 
                 person_months = person_months.annotate(
-                    total_au_income=Subquery(  # Calculate A+U income pr. month
-                        MonthlyIncomeReport.objects.filter(person_month=OuterRef("pk"))
-                        .order_by("-load__timestamp")
-                        .annotate(
-                            sum=Coalesce(
-                                Sum(
-                                    F("salary_income")
-                                    + F("catchsale_income")
-                                    + F("public_assistance_income")
-                                    + F("alimony_income")
-                                    + F("dis_gis_income")
-                                    + F("retirement_pension_income")
-                                    + F("disability_pension_income")
-                                    + F("ignored_benefits_income")
-                                    + F("civil_servant_pension_income")
-                                    + F("other_pension_income")
-                                    + F("capital_income")
-                                    + F("u_income")
-                                ),
-                                Decimal("0"),
+                    total_au_income=Coalesce(
+                        Subquery(  # Calculate A+U income pr. month
+                            MonthlyIncomeReport.objects.filter(
+                                person_month=OuterRef("pk")
                             )
-                        )
-                        .values("sum")[:1]
+                            .order_by("-load__timestamp")
+                            .annotate(
+                                sum=Coalesce(
+                                    Sum(
+                                        F("salary_income")
+                                        + F("catchsale_income")
+                                        + F("public_assistance_income")
+                                        + F("alimony_income")
+                                        + F("dis_gis_income")
+                                        + F("retirement_pension_income")
+                                        + F("disability_pension_income")
+                                        + F("ignored_benefits_income")
+                                        + F("civil_servant_pension_income")
+                                        + F("other_pension_income")
+                                        + F("capital_income")
+                                        + F("u_income")
+                                    ),
+                                    Decimal("0"),
+                                )
+                            )
+                            .values("sum")[:1]
+                        ),
+                        Decimal("0"),
                     ),
                     assessed_b_income=Case(  # Estimate B-tax income pr. month
                         When(
-                            Q(
-                                has_paid_b_tax=True,
-                                person_year__year=2025,
-                                months_w_b_tax__gt=0,
-                            ),
-                            then=Value(annual_b_income_2025 / months_w_b_tax_2025),
+                            has_paid_b_tax=True,
+                            person_year__year=2025,
+                            months_w_b_tax_2025__gt=0,
+                            then=annual_b_income_2025 / F("months_w_b_tax_2025"),
                         ),
                         When(
-                            Q(has_paid_b_tax=True, person_year__year=2026),
-                            then=Value(assessed_b_income_2026 / 12),
+                            has_paid_b_tax=True,
+                            person_year__year=2026,
+                            then=assessed_b_income_2026 / 12,
                         ),
-                        default=Value(Decimal("0")),
+                        default=Decimal("0"),
                         output_field=DecimalField(decimal_places=2),
                     ),
                 )
