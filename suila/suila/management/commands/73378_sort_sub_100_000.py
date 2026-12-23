@@ -26,6 +26,7 @@ from suila.models import (
     MonthlyIncomeReport,
     Person,
     PersonMonth,
+    PersonYear,
     PersonYearAssessment,
 )
 
@@ -97,10 +98,25 @@ class Command(BaseCommand):
             if not person_months.exists():
                 skip = True
 
-            for person_month in person_months:
-                if not person_month.has_tax_information_period:
-                    skip = True
-                    break
+            try:
+                year_2025 = person.personyear_set.get(year=2025)
+                year_2026 = person.personyear_set.get(year=2026)
+            except PersonYear.DoesNotExist:
+                # Person year must exist for people to be liable.
+                skip = True
+
+            start_25 = timezone.datetime(2025, 10, 1)
+            end_25 = timezone.datetime(2025, 12, 31)
+            start_26 = timezone.datetime(2026, 1, 1)
+            end_26 = timezone.datetime(2026, 10, 31)
+
+            is_fully_tax_liable = year_2025.is_tax_liable_in_period(
+                start_25, end_25
+            ) and year_2026.is_tax_liable_in_period(start_26, end_26)
+
+            if not is_fully_tax_liable:
+                skip = True
+
             if skip:
                 print("Skipped")
                 continue

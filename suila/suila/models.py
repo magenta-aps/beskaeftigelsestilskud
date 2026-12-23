@@ -1067,6 +1067,40 @@ class PersonYear(PermissionsMixin, models.Model):
             sum_days += (end - start).days
         return sum_days
 
+    def is_tax_liable_in_period(self, start_date, end_date) -> bool:
+        # Tells if a person is fully tax liable in a given period.
+        # start_date and end_date *must* belong to self.year.
+        if start_date.year != self.year or end_date.year != self.year:
+            raise Exception("is_tax_liable_in_period: Year must match")
+
+        tax_info_periods = (
+            TaxInformationPeriod.get_annotated_queryset(required_tax_scope="FULL")
+            .filter(
+                person_year=self,
+                period__overlap=(start_date, end_date),  # type: ignore[misc]
+            )
+            .order_by("period")  # type: ignore[misc]
+        )
+
+        # Merge periods in case they overlap
+        merged_periods = self._merge_periods(tax_info_periods, start_date, end_date)
+
+        # If the person is fully liable in this period, the list of merged
+        # periods will contain ONE period with start on start_date and end on
+        # end_date.
+        if (
+            len(merged_periods) == 1
+            and merged_periods[0].start_date <= start_date
+            and merged_periods[0].end_date >= end_date
+        ):
+            return True
+        else:
+            # If there's more than one period, or the period start date is
+            # later than our start date or the period end date is earlier than
+            # our end date, there are holes and the person is not liable in the
+            # whole period.
+            return False
+
     def _merge_periods(self, queryset, min_date, max_date):
         # Adapted from
         # https://learn.programmingline.com/learn/dsa/dsa-overlapping-ranges
