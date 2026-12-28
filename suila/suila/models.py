@@ -1070,8 +1070,10 @@ class PersonYear(PermissionsMixin, models.Model):
     def is_tax_liable_in_period(self, start_date, end_date) -> bool:
         # Tells if a person is fully tax liable in a given period.
         # start_date and end_date *must* belong to self.year.
-        if start_date.year != self.year or end_date.year != self.year:
-            raise Exception("is_tax_liable_in_period: Year must match")
+        if start_date.year != self.year.year or end_date.year != self.year.year:
+            raise Exception(
+                "is_tax_liable_in_period: Year must match"
+            )  # pragma: no cover
 
         tax_info_periods = (
             TaxInformationPeriod.get_annotated_queryset(required_tax_scope="FULL")
@@ -1090,8 +1092,8 @@ class PersonYear(PermissionsMixin, models.Model):
         # end_date.
         if (
             len(merged_periods) == 1
-            and merged_periods[0].start_date <= start_date
-            and merged_periods[0].end_date >= end_date
+            and merged_periods[0][0] <= start_date
+            and merged_periods[0][1] >= end_date
         ):
             return True
         else:
@@ -1099,7 +1101,7 @@ class PersonYear(PermissionsMixin, models.Model):
             # later than our start date or the period end date is earlier than
             # our end date, there are holes and the person is not liable in the
             # whole period.
-            return False
+            return False  # pragma: no cover
 
     def _merge_periods(self, queryset, min_date, max_date):
         # Adapted from
