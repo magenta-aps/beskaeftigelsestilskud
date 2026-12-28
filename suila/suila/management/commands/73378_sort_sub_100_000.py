@@ -106,20 +106,20 @@ class Command(BaseCommand):
                 year_2026 = person.personyear_set.get(year=2026)
             except PersonYear.DoesNotExist:
                 # Person year must exist for people to be liable.
-                print("Skipped")
+                print("Skipped: No person year")
                 continue
 
             start_25 = make_aware(timezone.datetime(2025, 10, 1))
             end_25 = make_aware(timezone.datetime(2025, 12, 31))
             start_26 = make_aware(timezone.datetime(2026, 1, 1))
-            end_26 = make_aware(timezone.datetime(2026, 10, 31))
+            end_26 = make_aware(timezone.datetime(2026, 12, 31))
 
             is_fully_tax_liable = year_2025.is_tax_liable_in_period(
                 start_25, end_25
             ) and year_2026.is_tax_liable_in_period(start_26, end_26)
 
             if not is_fully_tax_liable:
-                print("Skipped")  # pragma: no cover
+                print("Skipped: Not fully liable")  # pragma: no cover
                 continue  # pragma: no cover
 
             # Now only look at a period from 2025-10-01 to 2026-09-30 for income
