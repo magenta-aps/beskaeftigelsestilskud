@@ -6,25 +6,13 @@ from os import listdir
 
 import pandas as pd
 from django.core.management.base import BaseCommand
-from django.db.models import (
-    Case,
-    DecimalField,
-    F,
-    IntegerField,
-    OuterRef,
-    Q,
-    Subquery,
-    Sum,
-    Value,
-    When,
-)
-from django.db.models.functions import Cast, Coalesce
+from django.db.models import F, IntegerField, Q
+from django.db.models.functions import Cast
 from django.utils import timezone
 from django.utils.timezone import make_aware
 
 from suila.models import (
     AnnualIncome,
-    MonthlyIncomeReport,
     Person,
     PersonMonth,
     PersonYear,
@@ -90,17 +78,7 @@ class Command(BaseCommand):
         # Get IDs for adults, who are fully tax liable in all of 2026 and Jan. 2027
         for person in adults:
             print(f"Handling {person}")
-            """
-            skip = False
-            person_months = PersonMonth.objects.filter(
-                Q(person_year__person=person),
-                Q(person_year__year=2025, month__gte=10)
-                | Q(person_year__year=2026)
-                | Q(person_year__year=2027, month=1),
-            )
-            if not person_months.exists():
-                skip = True
-            """
+
             try:
                 year_2025 = person.personyear_set.get(year=2025)
                 year_2026 = person.personyear_set.get(year=2026)
@@ -128,7 +106,7 @@ class Command(BaseCommand):
                 Q(person_year__year=2025, month__gte=10)
                 | Q(person_year__year=2026, month__lte=9),
             )
-            person_months = person_months.order_by("-id")[:12]
+            person_months = person_months.order_by("-id")
             if not person_months.exists():
                 print(
                     f"Skipping {person} for not having income in calculation months"
@@ -156,13 +134,21 @@ class Command(BaseCommand):
                 has_paid_b_tax=True,
             ).count()
 
-            # Failsafe to handle person, who has 0 in both of these
-            if months_w_b_tax_2025 < 1 and annual_b_income_2025 < 1:
-                months_w_b_tax_2025 = 1  # pragma: no cover
+            months_w_b_tax_in_period = person_months.filter(
+                person_year__year=2025, has_paid_b_tax=True
+            ).count()
 
-            person_months = person_months.annotate(
-                months_w_b_tax_2025=Value(months_w_b_tax_2025),
-            )
+            if months_w_b_tax_2025:
+                period_b_income_2025 = (
+                    annual_b_income_2025
+                    * months_w_b_tax_in_period
+                    / months_w_b_tax_2025
+                )
+            else:
+                # Spread over all three months.
+                period_b_income_2025 = annual_b_income_2025 / 4  # pragma: no cover
+
+            # We now have the person's B income for 2025 as we want to use it
 
             # Use PersonYearAssessments for B-Tax information 2026
             assessed_2026 = PersonYearAssessment.objects.filter(
@@ -176,53 +162,45 @@ class Command(BaseCommand):
                 else Decimal("0")
             )
 
-            person_months = person_months.annotate(
-                total_au_income=Coalesce(
-                    Subquery(  # Calculate A+U income pr. month
-                        MonthlyIncomeReport.objects.filter(person_month=OuterRef("pk"))
-                        .order_by("-load__timestamp")
-                        .annotate(
-                            sum=Coalesce(
-                                Sum(
-                                    F("salary_income")
-                                    + F("catchsale_income")
-                                    + F("public_assistance_income")
-                                    + F("alimony_income")
-                                    + F("dis_gis_income")
-                                    + F("retirement_pension_income")
-                                    + F("disability_pension_income")
-                                    + F("ignored_benefits_income")
-                                    + F("civil_servant_pension_income")
-                                    + F("other_pension_income")
-                                    + F("capital_income")
-                                    + F("u_income")
-                                ),
-                                Decimal("0"),
-                            )
+            months_w_b_tax_2026 = person_months.filter(
+                person_year__year=2026, has_paid_b_tax=True
+            ).count()
+
+            period_b_income_2026 = assessed_b_income_2026 * months_w_b_tax_2026 / 12
+
+            # We now have B-income to be used for 2025 and 2026
+
+            total_au_income_for_period = 0
+
+            for person_month in person_months:
+                for mir in person_month.monthlyincomereport_set.all():
+                    mir_contribution = sum(
+                        (
+                            mir.salary_income,
+                            mir.catchsale_income,
+                            mir.public_assistance_income,
+                            mir.alimony_income,
+                            mir.dis_gis_income,
+                            mir.retirement_pension_income,
+                            mir.disability_pension_income,
+                            mir.ignored_benefits_income,
+                            mir.civil_servant_pension_income,
+                            mir.other_pension_income,
+                            mir.capital_income,
+                            mir.u_income,
                         )
-                        .values("sum")[:1]
-                    ),
-                    Decimal("0"),
-                ),
-                assessed_b_income=Case(  # Estimate B-tax income pr. month
-                    When(
-                        has_paid_b_tax=True,
-                        person_year__year=2025,
-                        months_w_b_tax_2025__gt=0,
-                        then=annual_b_income_2025 / F("months_w_b_tax_2025"),
-                    ),
-                    When(
-                        has_paid_b_tax=True,
-                        person_year__year=2026,
-                        then=assessed_b_income_2026 / 12,
-                    ),
-                    default=Decimal("0"),
-                    output_field=DecimalField(decimal_places=2),
-                ),
-            )
-            income_total = 0
+                    )
+                    total_au_income_for_period += mir_contribution
+
+            # We now have the A and UI income for the period
+
+            # The person's total income is now equal to:
+            # period_b_income_2025 + period_b_income_2026 + total_au_income_for_period
+
+            # HOWEVER, we are still missing the education supplement income.
+
+            edusup_total = 0
             for month in person_months:
-                income_total += month.total_au_income + month.assessed_b_income
                 # Include Educational Support, if applicable
                 edusup = edusup_df.loc[
                     (edusup_df["CPR"] == person.cpr)
@@ -231,8 +209,14 @@ class Command(BaseCommand):
                     "BELOEB",
                 ]
                 if not edusup.empty:
-                    income_total += edusup.item()
+                    edusup_total += edusup.item()
 
+            income_total = (
+                period_b_income_2025
+                + period_b_income_2026
+                + total_au_income_for_period
+                + edusup_total
+            )
             # Drop people who earned more than 100.000kr.
             if income_total < Decimal("100_000"):  # pragma: no branch
                 income_df_list.append({"CPR": person.cpr, "IncomeTotal": income_total})
