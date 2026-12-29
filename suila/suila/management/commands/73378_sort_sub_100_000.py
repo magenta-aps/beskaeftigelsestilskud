@@ -107,12 +107,13 @@ class Command(BaseCommand):
                 | Q(person_year__year=2026, month__lte=9),
             )
             person_months = person_months.order_by("-id")
+            """
             if not person_months.exists():
                 print(
                     f"Skipping {person} for not having income in calculation months"
                 )  # pragma: no cover
                 continue  # pragma: no cover
-
+            """
             # Use FinalSettlement B-Income data for 2025
             annual_2025 = (
                 AnnualIncome.objects.filter(
@@ -200,12 +201,16 @@ class Command(BaseCommand):
             # HOWEVER, we are still missing the education supplement income.
 
             edusup_total = 0
-            for month in person_months:
+            months = [(2025, x) for x in range(10, 13)] + [
+                (2026, x) for x in range(1, 10)
+            ]
+
+            for year, month in months:
                 # Include Educational Support, if applicable
                 edusup = edusup_df.loc[
                     (edusup_df["CPR"] == person.cpr)
-                    & (edusup_df["TAX_YEAR"] == month.person_year.year.year)
-                    & (edusup_df["MOUNTH"] == month.month),
+                    & (edusup_df["TAX_YEAR"] == year)
+                    & (edusup_df["MOUNTH"] == month),
                     "BELOEB",
                 ]
                 if not edusup.empty:
