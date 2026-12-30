@@ -109,10 +109,6 @@ class Command(BaseCommand):
             person_months = person_months.order_by("-id")
             """
             if not person_months.exists():
-                print(
-                    f"Skipping {person} for not having income in calculation months"
-                )  # pragma: no cover
-                continue  # pragma: no cover
             """
             # Use FinalSettlement B-Income data for 2025
             annual_2025 = (
@@ -222,6 +218,17 @@ class Command(BaseCommand):
                 + total_au_income_for_period
                 + edusup_total
             )
+            if (
+                not person_months.exists()
+                and edusup == 0
+                and period_b_income_2025 == Decimal("0")
+                and assessed_b_income_2026 == Decimal("0")
+            ):
+                print(
+                    f"Skipping {person} for not having income in calculation months"
+                )  # pragma: no cover
+                continue  # pragma: no cover
+
             # Drop people who earned more than 100.000kr.
             if income_total < Decimal("100_000"):  # pragma: no branch
                 income_df_list.append({"CPR": person.cpr, "IncomeTotal": income_total})
