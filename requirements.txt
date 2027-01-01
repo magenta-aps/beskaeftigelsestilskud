@@ -14,7 +14,7 @@ Django==5.2.20
 django-bootstrap5==26.4
 django-bootstrap-icons==0.9.0
 django-extensions==4.1
-django-debug-toolbar==8.0.0
+django-debug-toolbar==9.0.0
 django-filter==26.2
 django-forms-dynamic==1.0.0
 django-phonenumber-field[phonenumberslite]==8.5.0
